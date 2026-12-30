@@ -1,0 +1,213 @@
+diff --git a/hd2d/renderer.cpp b/hd2d/renderer.cpp
+index 70b5bdf0c7..e2d82b6729 100644
+--- a/hd2d/renderer.cpp
++++ b/hd2d/renderer.cpp
+@@ -76,6 +76,7 @@ float CardLean() { return std::tan(g_pitch - kUpright); }
+ // The original draws what is in the air so many pixels higher. How high that is in the world depends on the camera.
+ float InTheAir() { return std::cos(kUsualPitch) / std::cos(g_pitch); }
+ const Vec3 kSunDir = Normalize({ -0.62f, 1.0f, 0.38f });
++static Vec3 g_window;  // around Link on the screen: middle and size
+ const int kShadowSize = 2048;
+ 
+ // ---------------------------------------------------------------- GL helpers --
+@@ -1499,6 +1500,8 @@ void Renderer::DrawFront(const Shader &sh, const GLint *first, const GLsizei *co
+     sh.Set("uFront", front), glMultiDrawArrays(GL_TRIANGLES, first, count, Terrain::kLayers);
+     if (crown_count_) glBindVertexArray(spr_vao_), glDrawArrays(GL_TRIANGLES, crown_first_, crown_count_), glBindVertexArray(map_vao_);
+   };
++  // Only the window: the shader throws away everything outside of it, and asking it takes as long as drawing it
++  glEnable(GL_SCISSOR_TEST), glScissor((int)std::floor(g_window.x - g_window.z) - 1, (int)std::floor(g_window.y - g_window.z) - 1, (int)std::ceil(2 * g_window.z) + 3, (int)std::ceil(2 * g_window.z) + 3);
+   glStencilFunc(GL_ALWAYS, 0, 7), glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP), glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+   draw(3);  // only the depth, so that the nearest one counts
+   glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+@@ -1507,7 +1510,7 @@ void Renderer::DrawFront(const Shader &sh, const GLint *first, const GLsizei *co
+   glStencilMask(255), glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP), glStencilFunc(GL_NOTEQUAL, 0, 7);
+   glEnablei(GL_BLEND, 0), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA), glColorMaski(1, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+   draw(2);
+-  glDisable(GL_BLEND), glColorMaski(1, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
++  glDisable(GL_SCISSOR_TEST), glDisable(GL_BLEND), glColorMaski(1, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+   sh.Set("uFront", 0.0f);
+ }
+ 
+@@ -2069,7 +2072,8 @@ bool Renderer::Draw(GLuint flat_tex, int flat_w, int flat_h, GLuint target, int
+     const Vec3 p{ s.focus_x, (ground + 10) * kStretch, s.focus_y + ground };
+     const float w = Dot(p - eye, fwd), px = vp.m[0] * p.x + vp.m[4] * p.y + vp.m[8] * p.z + vp.m[12], py = vp.m[1] * p.x + vp.m[5] * p.y + vp.m[9] * p.z + vp.m[13];
+     iris_at[0] = (px / w * 0.5f + 0.5f) * width, iris_at[1] = (py / w * 0.5f + 0.5f) * height;
+-    scene_sh_->Set("uWindow", Vec3{ (px / w * 0.5f + 0.5f) * rw, (py / w * 0.5f + 0.5f) * rh, 34 * rh / (2 * half_h) });
++    g_window = Vec3{ (px / w * 0.5f + 0.5f) * rw, (py / w * 0.5f + 0.5f) * rh, 34 * rh / (2 * half_h) };
++    scene_sh_->Set("uWindow", g_window);
+   }
+   scene_sh_->Set("uLinkAt", Vec3{ s.focus_x, ground, s.focus_y }), scene_sh_->Set("uBelow", s.below && terrain_.UnderBridge(s.focus_x, s.focus_y - 4) ? 1.0f : 0.0f), scene_sh_->Set("uReveal", reveal_), scene_sh_->Set("uFront", 0.0f);
+   SetLamps(*scene_sh_);
+diff --git a/hd2d/shaders.h b/hd2d/shaders.h
+index 052b9c8a8e..50ca396262 100644
+--- a/hd2d/shaders.h
++++ b/hd2d/shaders.h
+@@ -34,12 +34,15 @@ void main() {
+ }
+ )";
+ 
++// What a corner sends to its pixels fits in four vec4: with a fifth, the GPU of the Xbox needs six times as long.
++// The rest, the depth and where the shadow is looked up, is worked out again in the pixel.
+ static const char kSceneVs[] = R"(#version 330 core
+ layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUv; layout(location=2) in vec3 aNormal; layout(location=3) in float aMat;
+ layout(location=4) in float aLean; layout(location=5) in vec4 aLimit;
+ uniform mat4 uViewProj, uLight, uView; uniform float uStretch, uLean, uTall, uSouth, uRoom, uNudge; uniform vec3 uEye, uSunDir;
+ uniform float uTime; uniform vec3 uLinkAt;
+-flat out vec4 limit; flat out float card; out vec3 world; out vec2 uv, spot; out vec3 normal; flat out float mat; out vec4 lightPos; out float viewZ;
++out vec4 sent0, sent1, sent2; flat out uvec4 sent3;
++vec4 limit, lightPos; vec3 world, normal; vec2 uv, spot; float card, mat;
+ void main() {
+   world = vec3(aPos.x, aPos.y * uStretch, aPos.z);
+   uv = aUv; mat = aMat < -4.0 ? 1.1 : max(aMat, 0.0);  // below -4: leaves painted on a surface, with holes
+@@ -65,9 +68,8 @@ void main() {
+   }
+   spot = vec2(aPos.x, aPos.z - aPos.y);  // the point of the map that is drawn here
+   normal = blade || flame ? vec3(0, 1, 0) : vec3(aNormal.x, aNormal.y / uStretch, aNormal.z);
+-  lightPos = uLight * vec4((aMat < 0.0 ? still : world) + normal / max(length(normal), 1e-6) * 0.8, 1);
+-  if (aMat < -4.0) lightPos = uLight * vec4(still + uSunDir * 16.0, 1);  // or it would lie in its own shadow, all but its edge
+-  viewZ = -(uView * vec4(world, 1)).z;
++  lightPos = vec4((aMat < 0.0 ? still : world) + normal / max(length(normal), 1e-6) * 0.8, 1);
++  if (aMat < -4.0) lightPos = vec4(still + uSunDir * 16.0, 1);  // or it would lie in its own shadow, all but its edge
+   gl_Position = uViewProj * vec4(world, 1);
+   // Cards lean back to face the camera, but keep the depth they have when
+   // standing upright. So heads never sink into the wall behind them.
+@@ -85,17 +87,21 @@ void main() {
+     // Figures keep the exact shape of the original: every pixel is a square of whole
+     // screen pixels. Their place on the screen and their depth come in aNormal.
+     normal = vec3(0, 0.3, 1);
+-    if (aMat > 2.02) lightPos = uLight * vec4(world + uSunDir * 90.0, 1);  // nothing of the same big figure casts its shadow on it
++    if (aMat > 2.02) lightPos = vec4(world + uSunDir * 90.0, 1);  // nothing of the same big figure casts its shadow on it
+     gl_Position = vec4(aNormal.xy, aNormal.z - uNudge, 1);
+   }
+   float pass = aMat > 0.01 && aMat < 0.03 ? 1.0 : aMat > 0.14 && aMat < 0.16 ? (aNormal.x > 0.5 ? 4.0 : 2.0) : uRoom > 0.5 && aMat > 0.24 && aMat < 0.26 ? 3.0 : 0.0;
+   if (abs(pass - uSouth) > 0.5) gl_Position = vec4(2, 2, 2, 1);  // drawn in the other pass
+-  limit = aLimit; card = aLean != 0.0 ? 1.0 : 0.0;
++  uvec4 l = uvec4(clamp(aLimit, 0.0, 65535.0));
++  sent0 = vec4(world, still.y), sent1 = vec4(uv, spot), sent2 = vec4(aMat > 1.5 && aMat < 2.1 ? lightPos.xyz : normal, 0);
++  sent3 = uvec4(l.x | l.y << 16, l.z | l.w << 16, floatBitsToUint(mat), (aLean != 0.0 ? 1u : 0u) | (aMat < -4.0 ? 2u : 0u) | (aMat < 0.0 ? 4u : 0u));
+ }
+ )";
++// No loop in here changes its own counter: those of the soft shadows did, and one of them hung the GPU of the Xbox (0x887A0006).
+ static const char kSceneFs[] = R"(#version 330 core
+ )" HD2D_REFINE_GLSL R"(
+-in vec3 world; in vec2 uv, spot; in vec3 normal; flat in float mat; flat in vec4 limit; flat in float card; in vec4 lightPos; in float viewZ;
++in vec4 sent0, sent1, sent2; flat in uvec4 sent3; uniform mat4 uLight, uView; uniform float uStretch;
++vec4 limit, lightPos; vec3 world, normal; vec2 uv, spot; float card, mat, viewZ;
+ layout(location=0) out vec4 color; layout(location=1) out vec4 aux;
+ uniform sampler2D uMap, uSprites; uniform sampler2DShadow uShadow;
+ uniform vec3 uSunDir, uSunColor, uSkyColor, uBounceColor, uGrass, uEye, uFog;
+@@ -158,12 +164,11 @@ float hardShadow() {
+   if (any(lessThan(p, vec3(0))) || any(greaterThan(p, vec3(1)))) return 1.0;
+   if (abs(mat - 1.1) < 0.01) {  // leaves shade each other everywhere: a hard limit would run through their pixels as fine lines
+     float s = 0.0, px = 1.0 / float(textureSize(uShadow, 0).x);
+-    for (int i = 0; i < 12; i++) {
++    for (int k = 0; k < 12; k++) {
++      int i = k == 0 ? 0 : k < 4 ? k + 8 : k - 3;
+       float d = sqrt((float(i) + 0.5) / 12.0), t = float(i) * 2.39996;
+       s += texture(uShadow, vec3(p.xy + vec2(cos(t), sin(t)) * d * px * 9.0, p.z - 0.0012));
+-      if (i == 0) i = 8;                                               // first the outer ones
+-      else if (i == 11) { if (s < 0.01 || s > 3.99) return s / 4.0; i = 0; }  // all alike: not at an edge
+-      else if (i == 8) break;
++      if (k == 3 && (s < 0.01 || s > 3.99)) return s / 4.0;  // the outer ones all alike: not at an edge
+     }
+     return s / 12.0;
+   }
+@@ -268,16 +273,22 @@ float shadow() {
+   float s = 0.0, px = 1.0 / float(textureSize(uShadow, 0).x);
+   float a = hash(gl_FragCoord.xy) * 6.283;
+   mat2 r = mat2(cos(a), sin(a), -sin(a), cos(a));
+-  for (int i = 0; i < 12; i++) {
++  for (int k = 0; k < 12; k++) {
++    int i = k == 0 ? 0 : k < 5 ? k + 7 : k - 4;
+     float d = sqrt((float(i) + 0.5) / 12.0), t = float(i) * 2.39996;
+     s += texture(uShadow, vec3(p.xy + r * vec2(cos(t), sin(t)) * d * px * 3.0, p.z - 0.0012));
+-    if (i == 0) i = 7;                                            // first the outer ones
+-    else if (i == 11) { if (s < 0.01 || s > 4.99) return s / 5.0; i = 0; }  // all alike: not at an edge
+-    else if (i == 7) break;
++    if (k == 4 && (s < 0.01 || s > 4.99)) return s / 5.0;  // the outer ones all alike: not at an edge
+   }
+   return s / 12.0;
+ }
+ void main() {
++  world = sent0.xyz, uv = sent1.xy, spot = sent1.zw, mat = uintBitsToFloat(sent3.z), card = float(sent3.w & 1u);
++  limit = vec4(sent3.x & 65535u, sent3.x >> 16, sent3.y & 65535u, sent3.y >> 16), viewZ = -(uView * vec4(world, 1)).z;
++  bool of_figure = mat > 1.5 && mat < 2.1;
++  normal = of_figure ? vec3(0, 0.3, 1) : sent2.xyz;
++  vec3 shaded_at = of_figure ? sent2.xyz : (sent3.w & 4u) != 0u ? vec3(spot.x, sent0.w, spot.y + sent0.w / uStretch) : world;
++  if (!of_figure) shaded_at += (sent3.w & 2u) != 0u ? uSunDir * 16.0 : normal / max(length(normal), 1e-6) * 0.8;
++  lightPos = uLight * vec4(shaded_at, 1);
+   uvX = dFdx(uv), uvY = dFdy(uv), lightX = dFdx(lightPos.xyz), lightY = dFdy(lightPos.xyz), worldX = dFdx(world), worldY = dFdy(world);
+   float inside = 1.0, away = smoothstep(0.55, 1.0, distance(gl_FragCoord.xy, uWindow.xy) / uWindow.z);
+   if (uFront > 0.5) {
+diff --git a/hd2d/stage_draw.h b/hd2d/stage_draw.h
+index 2055028851..55f3b51e4a 100644
+--- a/hd2d/stage_draw.h
++++ b/hd2d/stage_draw.h
+@@ -126,7 +126,7 @@ class StageView {
+       Layer(s, 3, 3, w, h, dot, 0, 0, 1, time);
+       glDisable(GL_BLEND);
+     }
+-    Notice(w, h, dot);
++    Notice(w, h, dot, !s.land);  // with the world behind, the counter is there already
+     glBindVertexArray(0);
+     return true;
+   }
+@@ -212,11 +212,11 @@ class StageView {
+     }
+     glEnable(GL_BLEND), glBlendFunc(GL_ONE, GL_ONE), Loose(v, *spark_sh_), glDisable(GL_BLEND);
+   }
+-  void Notice(int w, int h, float dot) {
++  void Notice(int w, int h, float dot, bool fps = true) {
+     static uint32_t px[256 * 224];
+     memset(px, 0, sizeof(px));
+     Hd2d_DrawNotice(px, 256, 224, 0);
+-    Hd2d_DrawFps(px, 256, 4, 205, 0);
++    if (fps) Hd2d_DrawFps(px, 256, 4, 205, 0);
+     Upload(notice_, 256, 224, px);
+     glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+     layer_sh_->Use(), layer_sh_->Set("uTex", 0), layer_sh_->Set("uSize", (float)w, (float)h), layer_sh_->Set("uShift", 0, 0), layer_sh_->Set("uDot", dot), layer_sh_->Set("uZoom", 1.0f);
+diff --git a/src/main.c b/src/main.c
+index e302c5dbb1..020eb31ca1 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -324,7 +324,7 @@ static const struct RendererFuncs kSdlRendererFuncs  = {
+ void OpenGLRenderer_Create(struct RendererFuncs *funcs, bool use_opengl_es);
+ 
+ #undef main
+-int main(int argc, char** argv) {
++int Juego_Main(int argc, char** argv) {  // the main() of the console is another one, and calls this
+   argc--, argv++;
+   const char *config_file = NULL;
+   if (argc >= 2 && strcmp(argv[0], "--config") == 0) {
+@@ -565,6 +565,7 @@ int main(int argc, char** argv) {
+     const float rumble = Hd2dDrama_Rumble(&rumble_ms);
+     if (rumble > 0 && g_gamepad) SDL_GameControllerRumble(g_gamepad, (Uint16)(rumble * 52000), (Uint16)(rumble * 30000), rumble_ms);
+     SDL_UnlockMutex(g_audio_mutex);
++    Uwp_Cuadro();  // once per frame: it keeps the place to go back to, in case the console closes the game
+ 
+     frameCtr++;
+ 
+diff --git a/zelda3.ini b/zelda3.ini
+index 4cdc4fac0f..d00883630e 100644
+--- a/zelda3.ini
++++ b/zelda3.ini
+@@ -143,10 +143,10 @@ CancelBirdTravel = 0
+ # Order: Up, Down, Left, Right, Select, Start, A, B, X, Y, L, R
+ 
+ # This default is suitable for QWERTY keyboards.
+-#Controls = Up, Down, Left, Right, Right Shift, Return, x, z, s, a, c, v
++Controls = Up, Down, Left, Right, Right Shift, Return, x, z, s, a, c, v
+ 
+ # This default is suitable for QWERTZ keyboards.
+-Controls = Up, Down, Left, Right, Right Shift, Return, x, y, s, a, c, v
++#Controls = Up, Down, Left, Right, Right Shift, Return, x, y, s, a, c, v
+ 
+ # This one is suitable for AZERTY keyboards.
+ #Controls = Up, Down, Left, Right, Right Shift, Return, x, w, s, q, c, v
+@@ -189,3 +189,6 @@ Replay= Ctrl+F1,Ctrl+F2,Ctrl+F3,Ctrl+F4,Ctrl+F5,Ctrl+F6,Ctrl+F7,Ctrl+F8,Ctrl+F9,
+ # The shoulder button is called L1/Lb and L2, and the thumbstick button is called L3
+ Controls = DpadUp, DpadDown, DpadLeft, DpadRight, Back, Start, B, A, Y, X, Lb, Rb
+ Settings = L3
++# On the console: the frame counter, and the original picture
++DisplayPerf = R3
++ToggleHd2d = L2
