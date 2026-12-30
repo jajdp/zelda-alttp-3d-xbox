@@ -1,0 +1,87 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "The Legend of Zelda: A Link to the Past",
+  "wikidata": "Q370055",
+  "system": "SNES",
+  "type": "port",
+  "original": {
+    "region": "USA",
+    "serial": "SNS-ZL-USA",
+    "sha1": "6d4f10a8b10e10dbe624cb23cf03b88bb8252973",
+    "crc32": "777aac2f",
+    "size": 1048576
+  },
+  "optional": [
+    {
+      "system": "SNES",
+      "adds": "The dialogue in another language: German, French, Canadian French or European English.",
+      "files": [
+        {
+          "name": "Legend of Zelda, The - A Link to the Past (Germany)",
+          "sha1": "2e62494967fb0afdf5da1635607f9641df7c6559",
+          "crc32": "6a6c2091",
+          "size": 1048576
+        },
+        {
+          "name": "Legend of Zelda, The - A Link to the Past (France)",
+          "sha1": "229364a1b92a05167cd38609b1aa98f7041987cc",
+          "crc32": "1f8c30e8",
+          "size": 1048576
+        },
+        {
+          "name": "Legend of Zelda, The - A Link to the Past (Canada) (Fr)",
+          "sha1": "c1c6c7f76fff936c534ff11f87a54162fc0aa100",
+          "crc32": "47760381",
+          "size": 1048576
+        },
+        {
+          "name": "Legend of Zelda, The - A Link to the Past (Europe)",
+          "sha1": "7c073a222569b9b8e8ca5fcb5dfec3b5e31da895",
+          "crc32": "04d55e12",
+          "size": 1048576
+        }
+      ]
+    }
+  ],
+  "project": "Zelda 3 HD-2D for Xbox (UWP port)",
+  "status": "in-progress",
+  "targets": [
+    "Xbox Series"
+  ],
+  "toolchain": [
+    "Sdl2",
+    "Mesa"
+  ],
+  "approach": "UWP port of Zelda 3 HD-2D, the zelda3 decompilation with its world in 3D; it draws with OpenGL, which Mesa turns into Direct3D 12.",
+  "started": "2026-12-29",
+  "maintainers": [
+    {
+      "name": "jajdp",
+      "link": "https://github.com/jajdp"
+    }
+  ],
+  "links": [
+    {
+      "label": "Original project",
+      "url": "https://github.com/promptnpray/zelda-a-link-to-the-past-3d-remaster"
+    },
+    {
+      "label": "Decompilation it builds on",
+      "url": "https://github.com/snesrev/zelda3"
+    }
+  ],
+  "help": [
+    "Play it with a controller and report how far it gets",
+    "Check the sound on the console, and the MSU-1 music",
+    "Test the dialogue in other languages"
+  ],
+  "tags": [
+    "xbox",
+    "uwp",
+    "dev-mode",
+    "action-adventure",
+    "60fps",
+    "1080p"
+  ],
+  "notes": "This is a port: the PC game is Zelda 3 HD-2D, by promptnpray, on top of the zelda3 decompilation, by snesrev. This repository has what the Xbox needs, as a recipe to build it, with no executables. On Series X and Series S it runs at 60 FPS at 1080p, and even if the console closes it in the background, it picks up where you left off. It was driven from a computer through 14 places in both worlds. Still to do: play it with a controller, check the sound on the console and finish a dungeon."
+}
