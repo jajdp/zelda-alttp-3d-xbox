@@ -157,5 +157,8 @@ the same name and sit in the same place. The data taken from the ROM is identica
 | A save from a PC | Copied to the console, it shows up in its slot and it plays |
 | Updating | A package with a higher version, installed on top: the save stays |
 
-**Not tested on the console:** the controller, the sound heard by a person, a dungeon from beginning to end, MSU-1 music and the dialogues in
-other languages.
+**With a controller**, one person has played it on the Series S, and it goes well. The game's own record of that session, on 2026-12-30, has 19
+minutes in a row at 59.8 frames per second on average; leaving out the start, the longest frame took 0.27 s.
+
+**Not tested on the console:** the game from beginning to end, the sound compared with the PC game's, MSU-1 music and the dialogues in other
+languages. Nor, on the Series X, a controller.

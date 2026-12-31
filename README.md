@@ -14,9 +14,9 @@ if you go out to Home and come back it goes on from where you left it.
 ## Which console this was tested on
 
 **An Xbox Series X and an Xbox Series S**, both in Developer Mode, driving them from a computer with the keys of a keyboard: the title, a
-new game, 14 places in both worlds, the menus, the settings, the spells, and going out to Home and coming back. **Nobody has played it with a
-controller yet**, nor finished a dungeon. What was tested and what was not is in [how this was
-verified](docs/HOW-IT-WORKS.md#how-this-was-verified).
+new game, 14 places in both worlds, the menus, the settings, the spells, and going out to Home and coming back. **It has also been played with
+a controller, on the Series S, and it goes well.** Nobody has got to the end of it there yet. What was tested and what was not is in [how this
+was verified](docs/HOW-IT-WORKS.md#how-this-was-verified).
 
 If you play it, [say how it went here](https://github.com/jajdp/zelda-alttp-3d-xbox/issues).
 

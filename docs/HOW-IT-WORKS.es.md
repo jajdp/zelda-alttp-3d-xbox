@@ -155,5 +155,8 @@ el mismo nombre y están en el mismo sitio. Los datos sacados de la ROM son idé
 | La partida de un PC | Copiada a la consola, sale en su ranura y se juega |
 | Actualizar | Un paquete con la versión más alta, instalado encima: la partida se queda |
 
-**Sin probar en la consola:** el mando, el sonido oído por una persona, una mazmorra de principio a fin, la música MSU-1 y los diálogos en
-otros idiomas.
+**Con un mando** lo ha jugado una persona en la Series S, y va bien. El registro que lleva el propio juego de esa partida, del 2026-12-30, tiene
+19 minutos seguidos a 59,8 imágenes por segundo de media; sin contar el arranque, la que más tardó, 0,27 s.
+
+**Sin probar en la consola:** el juego de principio a fin, el sonido comparado con el del juego de PC, la música MSU-1 y los diálogos en otros
+idiomas. Tampoco, en la Series X, un mando.

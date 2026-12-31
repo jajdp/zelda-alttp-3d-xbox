@@ -44,7 +44,7 @@
     }
   ],
   "project": "Zelda 3 HD-2D for Xbox (UWP port)",
-  "status": "in-progress",
+  "status": "playable",
   "targets": [
     "Xbox Series"
   ],
@@ -71,8 +71,8 @@
     }
   ],
   "help": [
-    "Play it with a controller and report how far it gets",
-    "Check the sound on the console, and the MSU-1 music",
+    "Play it to the end and report how it went",
+    "Check the MSU-1 music",
     "Test the dialogue in other languages"
   ],
   "tags": [
@@ -83,5 +83,5 @@
     "60fps",
     "1080p"
   ],
-  "notes": "This is a port: the PC game is Zelda 3 HD-2D, by promptnpray, on top of the zelda3 decompilation, by snesrev. This repository has what the Xbox needs, as a recipe to build it, with no executables. On Series X and Series S it runs at 60 FPS at 1080p, and even if the console closes it in the background, it picks up where you left off. It was driven from a computer through 14 places in both worlds. Still to do: play it with a controller, check the sound on the console and finish a dungeon."
+  "notes": "This is a port: the PC game is Zelda 3 HD-2D, by promptnpray, on top of the zelda3 decompilation, by snesrev. This repository has what the Xbox needs, as a recipe to build it, with no executables. On Series X and Series S it runs at 60 FPS at 1080p, and even if the console closes it in the background, it picks up where you left off. On a Series S it has been played with a controller, and it goes well. Still to do: play it to the end, and test the MSU-1 music and the dialogue in other languages."
 }

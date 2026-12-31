@@ -15,8 +15,8 @@ a la pantalla de inicio y vuelves, sigue donde lo dejaste.
 
 **En una Xbox Series X y en una Xbox Series S**, las dos en modo desarrollador, manejándolas desde un ordenador, con las teclas de un
 teclado: la portada, una partida nueva, 14 sitios de los dos mundos, los menús, los ajustes, los hechizos, y salir a la pantalla de inicio y
-volver. **Todavía no lo ha jugado nadie con un mando**, ni se ha terminado ninguna mazmorra. Lo que está probado y lo que no, en [cómo se
-verificó](docs/HOW-IT-WORKS.es.md#cómo-se-verificó).
+volver. **También se ha jugado con un mando, en la Series S, y va bien.** Allí todavía no ha llegado nadie al final. Lo que está probado y lo
+que no, en [cómo se verificó](docs/HOW-IT-WORKS.es.md#cómo-se-verificó).
 
 Si lo juegas, [di aquí cómo te ha ido](https://github.com/jajdp/zelda-alttp-3d-xbox/issues).
 
