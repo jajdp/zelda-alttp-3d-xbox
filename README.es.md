@@ -11,12 +11,16 @@ a la pantalla de inicio y vuelves, sigue donde lo dejaste.
 
 **Para compilarlo e instalarlo: [docs/INSTALL.es.md](docs/INSTALL.es.md)**, de una carpeta vacía al juego en la consola.
 
+⚠ **Si tu paquete salió de la 1.0.0 o de la 1.0.1, hazlo otra vez.** Con él, usar el arco, el martillo, un cetro o el Bastón de Somaria deja a
+Link atrapado para siempre, y el juego no se puede terminar. [Cómo actualizar](docs/INSTALL.es.md#9-actualizarlo-o-quitarlo): tus partidas se quedan.
+
 ## En qué consola se probó
 
 **En una Xbox Series X y en una Xbox Series S**, las dos en modo desarrollador, manejándolas desde un ordenador, con las teclas de un
 teclado: la portada, una partida nueva, 14 sitios de los dos mundos, los menús, los ajustes, los hechizos, y salir a la pantalla de inicio y
-volver. **También se ha jugado con un mando, en la Series S, y va bien.** Allí todavía no ha llegado nadie al final. Lo que está probado y lo
-que no, en [cómo se verificó](docs/HOW-IT-WORKS.es.md#cómo-se-verificó).
+volver. **También se ha jugado con un mando, en la Series S, y va bien.** Con él todavía no ha llegado nadie al final, pero una Series X ha
+pasado sola, del principio al final, por las 13 partidas grabadas que su autor guarda con el código. Lo que está probado y lo que no, en [cómo
+se verificó](docs/HOW-IT-WORKS.es.md#cómo-se-verificó).
 
 Si lo juegas, [di aquí cómo te ha ido](https://github.com/jajdp/zelda-alttp-3d-xbox/issues).
 
@@ -25,7 +29,7 @@ Si lo juegas, [di aquí cómo te ha ido](https://github.com/jajdp/zelda-alttp-3d
 | | |
 |---|---|
 | `tools/` | Cuatro guiones que van de una carpeta vacía a un paquete firmado: descargan, compilan, sacan los datos de tu ROM y empaquetan, con todo en la versión exacta con la que esto se probó. Y los que usan ellos |
-| `patches/` | Lo que cambia en el juego, en un solo parche: 42 renglones |
+| `patches/` | Lo que cambia en el juego, en un solo parche: 55 renglones |
 | `src/` | La entrada para la consola, y lo que tiene listos los sombreadores |
 | `package/` | El manifiesto. No hay nada que editar en él |
 | `docs/` | [El paso a paso](docs/INSTALL.es.md), [cómo funciona](docs/HOW-IT-WORKS.es.md), [las versiones exactas](docs/DEPENDENCIES.es.md) y [las imágenes del paquete](docs/ASSETS.es.md), en inglés y en español |
@@ -57,6 +61,8 @@ Esto es lo que costó tiempo. La receta ya se ocupa de todo:
 | 6 | El juego sale en una esquina de la pantalla | SDL se cree la ventana que pidió, aunque la consola le dé otra. Se le pide el tamaño de verdad |
 | 7 | Se instala, y no se abre: `0x8027025B` | Las bibliotecas de C++ van como dependencia, y no dentro del paquete |
 | 8 | El paquete no cabe, aunque hay sitio | La primera instalación pasa por una zona pequeña de la consola. Entra primero un paquete mínimo, y el de verdad después, como actualización |
+| 9 | Usar el arco, el martillo, un cetro o el Bastón de Somaria deja a Link atrapado para siempre, y la estatua de la aldea del Mundo Oscuro no se abre | El juego lee un puesto más allá del final de una tabla, y no lo usa. clang lo toma como una promesa de que eso no pasa nunca, y quita la pregunta que acaba la acción. Ahora ese puesto existe, y a clang se le dice que no razone así. **Le puede pasar a cualquier decompilación compilada con clang** |
+| 10 | El juego se cierra al entrar en dos zonas del Mundo Oscuro, y de vez en cuando en otras | La versión 1.2.1 busca trozos del suelo en 3D fuera de sus listas, también en un PC. Ahora no |
 
 [HOW-IT-WORKS.es.md](docs/HOW-IT-WORKS.es.md) tiene el detalle.
 

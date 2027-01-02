@@ -11,11 +11,15 @@ if you go out to Home and come back it goes on from where you left it.
 
 **To build it and install it: [docs/INSTALL.md](docs/INSTALL.md)**, from an empty folder to the game on the console.
 
+⚠ **If your package came out of 1.0.0 or 1.0.1, build it again.** With it, using the bow, the hammer, either rod or the Cane of Somaria leaves
+Link stuck for good, and the game cannot be finished. [How to update](docs/INSTALL.md#9-update-it-or-remove-it): your saves stay.
+
 ## Which console this was tested on
 
 **An Xbox Series X and an Xbox Series S**, both in Developer Mode, driving them from a computer with the keys of a keyboard: the title, a
 new game, 14 places in both worlds, the menus, the settings, the spells, and going out to Home and coming back. **It has also been played with
-a controller, on the Series S, and it goes well.** Nobody has got to the end of it there yet. What was tested and what was not is in [how this
+a controller, on the Series S, and it goes well.** Nobody has got to the end of it there with one yet, but a Series X has gone on its own, from
+the beginning to the end, through the 13 recorded games that its author keeps with the code. What was tested and what was not is in [how this
 was verified](docs/HOW-IT-WORKS.md#how-this-was-verified).
 
 If you play it, [say how it went here](https://github.com/jajdp/zelda-alttp-3d-xbox/issues).
@@ -25,7 +29,7 @@ If you play it, [say how it went here](https://github.com/jajdp/zelda-alttp-3d-x
 | | |
 |---|---|
 | `tools/` | Four scripts that go from an empty folder to a signed package: they download, build, take the data out of your ROM, and package, with everything in the exact version this was tested with. And the ones they lean on |
-| `patches/` | What changes in the game, in a single patch: 42 lines |
+| `patches/` | What changes in the game, in a single patch: 55 lines |
 | `src/` | The way in for the console, and what has the shaders ready |
 | `package/` | The manifest. There is nothing to edit in it |
 | `docs/` | [The step-by-step](docs/INSTALL.md), [how it works](docs/HOW-IT-WORKS.md), [the exact versions](docs/DEPENDENCIES.md) and [the package's images](docs/ASSETS.md), in English and Spanish |
@@ -57,6 +61,8 @@ These are the things that cost time. The recipe already deals with all of them:
 | 6 | The game comes out in a corner of the screen | SDL believes in the window it asked for, though the console gives it another. It is asked for the real size |
 | 7 | It installs, and does not open: `0x8027025B` | The C++ libraries go as a dependency, and not inside the package |
 | 8 | The package does not fit, though there is room | A first installation goes through a small part of the console. A minimal package goes in first, and the real one as an update |
+| 9 | Using the bow, the hammer, either rod or the Cane of Somaria leaves Link stuck for good, and the statue in the Village of Outcasts does not open | The game reads one place past the end of a table, and does not use it. clang takes it as a promise that this never happens, and leaves out the question that ends the action. Now that place exists, and clang is told not to reason that way. **It can happen to any decompilation built with clang** |
+| 10 | The game closes on going into two areas of the Dark World, and now and then in others | Version 1.2.1 looks for pieces of the 3D ground outside of its lists, on a PC too. Now it does not |
 
 [HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) has the detail.
 

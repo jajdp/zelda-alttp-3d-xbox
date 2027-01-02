@@ -64,6 +64,50 @@ ends.
 Now the counter only goes forward, and another number says which point is next: the same points, in the same order. The shadow of the leaves did
 the same, and was changed too. We do not know whether the fault is Mesa's or the console's driver's.
 
+## The question clang left out
+
+With 1.0.0 and 1.0.1, using the bow left Link stuck for good: he went on making strange movements, and nothing brought him back. So did the
+hammer, the Fire Rod, the Ice Rod and the Cane of Somaria. And in the Village of Outcasts, pulling the statue's trident did not open it, which is
+the way into Thieves' Town: **the game could not be finished.** On a PC none of it happens.
+
+The cartridge has in a table how long each of the three steps of the action lasts, and on ending one it looks up the next before asking whether
+there is a next one:
+
+```c
+static const uint8 kBowDelays[] = { 3, 3, 8 };
+// ...
+player_handler_timer++;
+link_delay_timer_spin_attack = kBowDelays[player_handler_timer];
+if (player_handler_timer != 3)
+  return;
+```
+
+After the third comes one that is not in the table. On a Super Nintendo it is the next byte of the cartridge, and nobody uses it. In C that is not
+allowed, and clang takes it at its word: if it has just read place `player_handler_timer` of a table with three, that number is 0, 1 or 2; it is
+never 3, and there is no need to ask. So it leaves the question out, and with it everything that comes after: shooting the arrow, and giving Link
+back. GCC, which builds the PC game, does not go that far.
+
+Now there are two things, and either one is enough: the tables have that place, and what came out of the cartridge, `src/`, is built with
+`-fwrapv-pointer`, which keeps clang from reasoning like that.
+
+To look for more of the same, there are the 13 recorded games its author keeps with the code: the whole story, five hours of it. Played on a PC
+without a picture, what GCC builds and what clang builds have to have the same memory on every frame. Before, it was so in 3 of the 13. Now, in all
+of them. **This can happen to any decompilation of a cartridge that is built with clang.**
+
+## The ground outside of its lists
+
+On playing those games, the Series X closed the game. It had read memory that was not its own, which a PC more often lets pass. So it was built for
+the PC with every reading watched, and every area of the map, every entrance, every room and 650 moments of those games were drawn in 3D. Three
+places came out, all in the 3D ground of version 1.2.1:
+
+| Where | What it read |
+|---|---|
+| Two areas of the Dark World, north of the Ice Palace: the bridge with the pegs, and the one to its east | The palace is at the edge of what is drawn, and the game looked for its picture 1 MB past the end. **It closed every time**, on a PC too |
+| A wall in the third row of a map | The roof it stands under, before the beginning of the list. It closed the game now and then |
+| The hedges around the Palace of Darkness | What is below the last row. Here it has not closed it |
+
+The first two are corrected the way later versions of Zelda 3 HD-2D do it.
+
 ## The shaders, made again on every start
 
 On a PC, the graphics driver keeps the shaders it compiles. **The Xbox's keeps nothing**, and asking it for what it has compiled, to keep it
@@ -143,6 +187,10 @@ Two text files in `LocalState`. Without them, everything is as it should be:
 and opened on a Series S. The program is the same one that had been tested on both consoles: in the linker's maps, its 5,768 code symbols have
 the same name and sit in the same place. The data taken from the ROM is identical, byte by byte.
 
+For this version it was followed again, as someone who already had 1.0.1 does: [update](INSTALL.md#9-update-it-or-remove-it), build, and package.
+The program is once more the one tested on both consoles, and with the package it gave, on a Series X, the six cases and the two areas in the
+table below were tried again.
+
 **The game**, on a Series X and a Series S, with keys sent from a PC and pictures of the screen:
 
 | Test | Detail |
@@ -156,9 +204,13 @@ the same name and sit in the same place. The data taken from the ROM is identica
 | Going back to where you were | Closed by the console, it goes on; closed by the player, the title |
 | A save from a PC | Copied to the console, it shows up in its slot and it plays |
 | Updating | A package with a higher version, installed on top: the save stays |
+| What left Link stuck | The five items and the statue. With 1.0.1, on the Series X, the six of them fail. With this version, on both consoles, he comes back every time, and the statue opens |
+| The two areas that closed it | On both consoles, they are drawn and the game goes on |
+| The 13 recorded games, on a Series X | With the 3D off, each one ends in the same place, and with the same saves, as on a PC. With the 3D on they cannot be compared, not even on a PC: that view wakes up enemies that are farther away, and the game takes another course. But it goes through all of them without closing |
 
 **With a controller**, one person has played it on the Series S, and it goes well. The game's own record of that session, on 2026-12-30, has 19
-minutes in a row at 59.8 frames per second on average; leaving out the start, the longest frame took 0.27 s.
+minutes in a row at 59.8 frames per second on average; leaving out the start, the longest frame took 0.27 s. That was before this version: with
+this one, nobody has played it with a controller yet.
 
-**Not tested on the console:** the game from beginning to end, the sound compared with the PC game's, MSU-1 music and the dialogues in other
-languages. Nor, on the Series X, a controller.
+**Not tested on the console:** the game from beginning to end with a controller, the sound compared with the PC game's, MSU-1 music and the
+dialogues in other languages. Nor, on the Series X, a controller.

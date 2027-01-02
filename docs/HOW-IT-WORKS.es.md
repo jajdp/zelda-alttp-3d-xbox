@@ -64,6 +64,49 @@ para eso el bucle saltaba de unos a otros **cambiando su propio contador desde d
 Ahora el contador solo avanza, y otro número dice qué punto toca: los mismos puntos y en el mismo orden. La sombra de las hojas hacía igual, y
 se cambió también. No sabemos si el fallo es de Mesa o del controlador de la consola.
 
+## La pregunta que clang quitaba
+
+Con la 1.0.0 y la 1.0.1, usar el arco dejaba a Link atrapado para siempre: seguía haciendo movimientos raros, y nada lo sacaba de ahí. Lo mismo
+con el martillo, el Cetro de Fuego, el Cetro de Hielo y el Bastón de Somaria. Y en la aldea del Mundo Oscuro, tirar del tridente de la estatua no la
+abría, y por ahí se entra en la guarida de los ladrones: **el juego no se podía terminar.** En un PC no pasa nada de esto.
+
+El cartucho tiene en una tabla lo que dura cada uno de los tres pasos de la acción, y al acabar uno mira el siguiente antes de preguntar si lo hay:
+
+```c
+static const uint8 kBowDelays[] = { 3, 3, 8 };
+// ...
+player_handler_timer++;
+link_delay_timer_spin_attack = kBowDelays[player_handler_timer];
+if (player_handler_timer != 3)
+  return;
+```
+
+Después del tercero viene uno que no está en la tabla. En una Super Nintendo es el byte siguiente del cartucho, y nadie lo usa. En C eso no está
+permitido, y clang se lo toma al pie de la letra: si acaba de leer el puesto `player_handler_timer` de una tabla de tres, ese número es 0, 1 o 2;
+nunca es 3, y no hace falta preguntar. Así que quita la pregunta, y con ella todo lo que viene después: disparar la flecha, y soltar a Link. GCC,
+con el que se compila el juego de PC, no llega tan lejos.
+
+Ahora hay dos cosas, y con una cualquiera basta: las tablas tienen ese puesto, y lo que salió del cartucho, `src/`, se compila con
+`-fwrapv-pointer`, que no deja a clang razonar así.
+
+Para buscar más casos están las 13 partidas grabadas que su autor guarda con el código: la historia entera, cinco horas. Jugadas en un PC sin
+imagen, lo que compila GCC y lo que compila clang tienen que tener la misma memoria en todos los cuadros. Antes era así en 3 de las 13. Ahora, en
+todas. **Esto le puede pasar a cualquier decompilación de un cartucho que se compile con clang.**
+
+## El suelo fuera de sus listas
+
+Al jugar esas partidas, la Series X cerró el juego. Había leído memoria que no era suya, algo que un PC deja pasar más veces. Así que se compiló para
+el PC con cada lectura vigilada, y se dibujaron en 3D todas las zonas del mapa, todas las entradas, todas las salas y 650 momentos de esas partidas.
+Salieron tres sitios, todos en el suelo en 3D de la versión 1.2.1:
+
+| Dónde | Qué leía |
+|---|---|
+| Dos zonas del Mundo Oscuro, al norte del Palacio de Hielo: el puente de las estacas, y la que tiene al este | El palacio queda en el borde de lo que se dibuja, y el juego buscaba su imagen 1 MB más allá del final. **Se cerraba siempre**, también en un PC |
+| Una pared en la tercera fila de un mapa | El tejado que tiene encima, antes del principio de la lista. Cerraba el juego de vez en cuando |
+| Los setos del Palacio de la Oscuridad | Lo que hay debajo de la última fila. Aquí no lo ha cerrado |
+
+Los dos primeros se corrigen como lo hacen las versiones siguientes de Zelda 3 HD-2D.
+
 ## Los sombreadores, hechos otra vez en cada arranque
 
 En un PC, el controlador gráfico guarda los sombreadores que compila. **El de la Xbox no guarda nada**, y pedirle lo compilado para
@@ -141,6 +184,10 @@ Dos archivos de texto en `LocalState`. Sin ellos, todo está como tiene que esta
 una Series S. El programa es el mismo que se probó antes en las dos consolas: en los mapas del enlazador, sus 5.768 símbolos de código tienen
 el mismo nombre y están en el mismo sitio. Los datos sacados de la ROM son idénticos, byte a byte.
 
+Para esta versión se siguió otra vez, como quien ya tenía la 1.0.1: [actualizar](INSTALL.es.md#9-actualizarlo-o-quitarlo), compilar y empaquetar.
+El programa vuelve a ser el que se probó en las dos consolas, y con el paquete que salió, en una Series X, se repitieron los seis casos y las dos
+zonas de la tabla de abajo.
+
 **El juego**, en una Series X y una Series S, con teclas mandadas desde un PC y fotos de la pantalla:
 
 | Prueba | Detalle |
@@ -154,9 +201,13 @@ el mismo nombre y están en el mismo sitio. Los datos sacados de la ROM son idé
 | Volver a donde estabas | Si lo cerró la consola, sigue; si lo cerró el jugador, portada |
 | La partida de un PC | Copiada a la consola, sale en su ranura y se juega |
 | Actualizar | Un paquete con la versión más alta, instalado encima: la partida se queda |
+| Lo que dejaba a Link atrapado | Los cinco objetos y la estatua. Con la 1.0.1, en la Series X, fallan los seis. Con esta versión, en las dos consolas, Link vuelve siempre, y la estatua se abre |
+| Las dos zonas que lo cerraban | En las dos consolas, se dibujan y el juego sigue |
+| Las 13 partidas grabadas, en una Series X | Con el 3D apagado, cada una acaba en el mismo sitio, y con las mismas partidas guardadas, que en un PC. Con el 3D encendido no se pueden comparar, ni siquiera en un PC: esa vista despierta a enemigos que están más lejos, y el juego toma otro camino. Pero pasa por todas sin cerrarse |
 
 **Con un mando** lo ha jugado una persona en la Series S, y va bien. El registro que lleva el propio juego de esa partida, del 2026-12-30, tiene
-19 minutos seguidos a 59,8 imágenes por segundo de media; sin contar el arranque, la que más tardó, 0,27 s.
+19 minutos seguidos a 59,8 imágenes por segundo de media; sin contar el arranque, la que más tardó, 0,27 s. Fue antes de esta versión: con esta
+todavía no lo ha jugado nadie con un mando.
 
-**Sin probar en la consola:** el juego de principio a fin, el sonido comparado con el del juego de PC, la música MSU-1 y los diálogos en otros
-idiomas. Tampoco, en la Series X, un mando.
+**Sin probar en la consola:** el juego de principio a fin con un mando, el sonido comparado con el del juego de PC, la música MSU-1 y los
+diálogos en otros idiomas. Tampoco, en la Series X, un mando.

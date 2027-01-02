@@ -33,6 +33,9 @@ INCLUYE = ["-I", str(JUEGO), "-isystem", str(A.sdl / "include" / "SDL2")]
 DEL_JUEGO = COMUNES + ["-D_USE_MATH_DEFINES", "-D_CRT_SECURE_NO_WARNINGS", "-DSYSTEM_VOLUME_MIXER_AVAILABLE=0",
                        "-Wno-deprecated-declarations", "-Wno-writable-strings", "-Wno-c++11-narrowing",
                        "-include", str(FUENTES / "uwp.h")] + INCLUYE
+# Y solo para lo que salió del cartucho: que clang no dé por hecho que un índice nunca se sale de su tabla. El cartucho sí se sale, y sin esto
+# clang quita las preguntas que acaban la acción: Link se quedaba atrapado al usar el arco (docs\HOW-IT-WORKS)
+DEL_CARTUCHO = ["-fwrapv-pointer"]
 # Lo nuestro. WINAPI_FAMILY_APP, porque sin ella SDL no declara SDL_WinRTRunApp; C++20, porque C++/WinRT pide <coroutine>
 NUESTRO = COMUNES + ["-std=c++20", "-DWINAPI_FAMILY=WINAPI_FAMILY_APP", "-w"] + INCLUYE
 BIBLIOTECAS = ["SDL2.lib", "WindowsApp.lib", "OneCore.lib", "ntdll.lib", "msvcrt.lib", "msvcprt.lib", "vcruntime.lib", "ucrt.lib"]
@@ -70,11 +73,12 @@ def main():
     lista += [JUEGO / "third_party/gl_core/gl_core_3_1.c", JUEGO / "third_party/opus-1.3.1-stripped/opus_decoder_amalgam.c"]
     nuevas = [f.stat().st_mtime for m in ("src/*.h", "snes/*.h", "hd2d/*.h") for f in JUEGO.glob(m)]
     nuevas += [f.stat().st_mtime for f in FUENTES.glob("*.h")]
-    marca = hashlib.sha256(" ".join(DEL_JUEGO + NUESTRO).encode()).hexdigest()[:8]
+    marca = hashlib.sha256(" ".join(DEL_JUEGO + DEL_CARTUCHO + NUESTRO).encode()).hexdigest()[:8]
     trabajos = []
     for f in lista:
         orden = [CLANGXX, "-std=c++17"] if f.suffix == ".cpp" else [CLANG]
-        trabajos.append((orden + DEL_JUEGO, f, OBJ / f"{'_'.join(f.relative_to(JUEGO).parts)}.{marca}.obj", max(nuevas)))
+        orden += DEL_JUEGO + (DEL_CARTUCHO if f.parent == JUEGO / "src" else [])
+        trabajos.append((orden, f, OBJ / f"{'_'.join(f.relative_to(JUEGO).parts)}.{marca}.obj", max(nuevas)))
     for nombre in ("main.cpp", "recetas.cpp"):
         trabajos.append(([CLANGXX] + NUESTRO, FUENTES / nombre, OBJ / f"uwp_{nombre}.{marca}.obj", max(nuevas)))
     with ThreadPoolExecutor(os.cpu_count() or 4) as hilos:

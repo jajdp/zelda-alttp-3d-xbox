@@ -14,7 +14,7 @@
 | [llvm-mingw](https://github.com/mstorsjo/llvm-mingw), where the compiler and the linker come from. It is not in the package | 20260616, with clang 22.1.8 |
 | [Pillow](https://pypi.org/project/pillow/) and [PyYAML](https://pypi.org/project/PyYAML/), with which the game takes the data out of the ROM. They are not in the package | The ones of that day, in a folder of their own: your Python is not touched |
 
-**With another version of the game**, what may not fit is `patches/01-xbox.patch`: 42 lines in five files. Nobody has tried it here.
+**With another version of the game**, what may not fit is `patches/01-xbox.patch`: 55 lines in seven files. Nobody has tried it here.
 
 ## What you bring
 

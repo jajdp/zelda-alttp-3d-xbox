@@ -14,7 +14,7 @@
 | [llvm-mingw](https://github.com/mstorsjo/llvm-mingw), de donde salen el compilador y el enlazador. No va en el paquete | 20260616, con clang 22.1.8 |
 | [Pillow](https://pypi.org/project/pillow/) y [PyYAML](https://pypi.org/project/PyYAML/), con los que el juego saca los datos de la ROM. No van en el paquete | Las que haya ese día, en una carpeta propia: tu Python no se toca |
 
-**Con otra versión del juego**, lo que puede no encajar es `patches/01-xbox.patch`: son 42 renglones en cinco archivos. Aquí nadie lo ha
+**Con otra versión del juego**, lo que puede no encajar es `patches/01-xbox.patch`: son 55 renglones en siete archivos. Aquí nadie lo ha
 probado.
 
 ## Lo que pones tú

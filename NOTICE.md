@@ -21,7 +21,7 @@ travels through here.
 
 | | Lines | What it is | License |
 |---|---|---|---|
-| `patches/01-xbox.patch` | 23 taken away, and 113 around ours, in 5 files | Of [Zelda 3 HD-2D](https://github.com/promptnpray/zelda-a-link-to-the-past-3d-remaster), which starts from [snesrev/zelda3](https://github.com/snesrev/zelda3). The patch needs them to find its place. Of the 42 it adds, some are those same ones with a change | MIT |
+| `patches/01-xbox.patch` | 32 taken away, and 161 around ours, in 7 files | Of [Zelda 3 HD-2D](https://github.com/promptnpray/zelda-a-link-to-the-past-3d-remaster), which starts from [snesrev/zelda3](https://github.com/snesrev/zelda3). The patch needs them to find its place. Of the 55 it adds, some are those same ones with a change | MIT |
 | `patches/LICENSE-Zelda3-HD-2D.txt` | 54 | The license of all of the above, which goes wherever that patch goes | — |
 
 The rest is ours: `src/`, the scripts, the manifest and the documentation.

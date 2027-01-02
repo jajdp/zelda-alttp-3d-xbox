@@ -166,6 +166,38 @@ index 2055028851..55f3b51e4a 100644
      Upload(notice_, 256, 224, px);
      glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
      layer_sh_->Use(), layer_sh_->Set("uTex", 0), layer_sh_->Set("uSize", (float)w, (float)h), layer_sh_->Set("uShift", 0, 0), layer_sh_->Set("uDot", dot), layer_sh_->Set("uZoom", 1.0f);
+diff --git a/hd2d/terrain.cpp b/hd2d/terrain.cpp
+index f4741fc13c..75a8c159ad 100644
+--- a/hd2d/terrain.cpp
++++ b/hd2d/terrain.cpp
+@@ -2810,7 +2810,8 @@ void Terrain::FindProps(const Hd2dScene &s) {
+     if (from_[i] < 0 || attr_[i] == kHd2dAttr_Prop) return;
+     for (int k : places) {  // a building: only the cells it covers
+       const Model &m = kModels[k];
+-      if (m.place != (s.dark_world ? 512 * 512 : 0) + from_[i]) continue;
++      // Only what fits: two places have the Ice Palace at the edge, and it read its picture past the end and closed the game.
++      if (m.place != (s.dark_world ? 512 * 512 : 0) + from_[i] || x + m.w > w_ || y + m.h > h_) continue;
+       for (int c = 0; c < m.w * m.h; c++) {
+         const int cx = c % m.w * 8, cy = c / m.w * 8;
+         bool covered = c == 0;
+@@ -3517,7 +3518,7 @@ void Terrain::EmitProp(int x, int y, int shape) {
+ 
+ // The hedges around the Palace of Darkness: grass on top, roots at the front and at the sides, 14 pixels high.
+ void Terrain::FindMaze(const Hd2dScene &s) {
+-  maze_.assign(w_ * h_, 0), maze_front_ = -1;
++  maze_.assign(w_ * (h_ + 1), 0), maze_front_ = -1;  // one row more: EmitMaze looks below the last one
+   if (!s.dark_world) return;
+   auto place = [&](int i) { return from_[i] >= 0 && from_[i] % 512 >= 384 && from_[i] / 512 >= 192 && from_[i] / 512 < 320; };
+   auto colours = [&](int i) { return s.words[i] >> 10 & 7; };
+@@ -4999,7 +5000,7 @@ void Terrain::FindSideWalls(const Hd2dScene &s) {
+   std::map<std::array<int, 4>, int> known;  // wall, colours, look, eaves -> its place
+   int first = 0, used = 0;
+   for (int i = 0; i < w_ * h_; i++) {
+-    if (!raised_[i] || face_row_[i] != i / w_ || i < 2 * w_ || face_count_[i] != 3 || kind_[i - 3 * w_] != kRoof) continue;
++    if (!raised_[i] || face_row_[i] != i / w_ || i < 3 * w_ || face_count_[i] != 3 || kind_[i - 3 * w_] != kRoof) continue;
+     const int t = s.words[i] & 0x3ff, wall = among(t, kPlaster) ? 0 : among(t, kBricks) ? 1 : among(t, kStones) ? 2 : -1;
+     if (wall < 0) continue;
+     // The end of the eaves is bevelled as well, the cell beside it is not.
 diff --git a/src/main.c b/src/main.c
 index e302c5dbb1..020eb31ca1 100644
 --- a/src/main.c
@@ -187,6 +219,60 @@ index e302c5dbb1..020eb31ca1 100644
  
      frameCtr++;
  
+diff --git a/src/player.c b/src/player.c
+index 2ed9b5e10b..c30cb86ef5 100644
+--- a/src/player.c
++++ b/src/player.c
+@@ -24,8 +24,11 @@ static const uint8 kLinkSpinGraphicsByDir[] = {
+ };
+ static const uint8 kLinkSpinDelays[] = { 1, 5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5 };
+ static const uint8 kGrabWallDirs[] = { 4, 8, 1, 2 };
+-static const uint8 kGrabWall_AnimSteps[] = { 0, 1, 2, 3, 1, 2, 3 };
+-static const uint8 kGrabWall_AnimTimer[] = { 0, 5, 5, 12, 5, 5, 12 };
++// The game reads one place past the end of these two tables, and of those of the rods, the cane, the hammer and the bow,
++// and does not use it. clang takes the reading as a promise that it never gets there, and left out the comparison that ends
++// the action: Link stayed stuck in it. Now that place exists.
++static const uint8 kGrabWall_AnimSteps[] = { 0, 1, 2, 3, 1, 2, 3, 0 };
++static const uint8 kGrabWall_AnimTimer[] = { 0, 5, 5, 12, 5, 5, 12, 0 };
+ static const uint8 kCapeDepletionTimers[] = { 4, 8, 8 };
+ static const int8 kAvoidJudder1[] = { 0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1, 0, 7, 6, 5, 4, 3, 2, 1, 0, 0, 1, 2, 3, 4, 5, 6, 7 };
+ static const int8 kLink_DoMoveXCoord_Outdoors_Helper2_y[2] = { -8, 8 };
+@@ -2273,7 +2276,7 @@ void Player_Sword_SpinAttackJerks_HoldDown() {  // 879d9f
+ }
+ 
+ void LinkItem_Rod() {  // 879eef
+-  static const uint8 kRodAnimDelays[] = { 3, 3, 5 };
++  static const uint8 kRodAnimDelays[] = { 3, 3, 5, 0 };
+   if (!(button_mask_b_y & 0x40)) {
+     if (is_standing_in_doorway || !CheckYButtonPress())
+       return;
+@@ -2308,7 +2311,7 @@ out:
+ }
+ 
+ void LinkItem_Hammer() {  // 879f7b
+-  static const uint8 kHammerAnimDelays[] = { 3, 3, 16 };
++  static const uint8 kHammerAnimDelays[] = { 3, 3, 16, 0 };
+   if (link_item_in_hand & 0x10)
+     return;
+   if (!(button_mask_b_y & 0x40)) {
+@@ -2346,7 +2349,7 @@ void LinkItem_Hammer() {  // 879f7b
+ }
+ 
+ void LinkItem_Bow() {  // 87a006
+-  static const uint8 kBowDelays[] = { 3, 3, 8 };
++  static const uint8 kBowDelays[] = { 3, 3, 8, 0 };
+ 
+   if (!(button_mask_b_y & 0x40)) {
+     if (is_standing_in_doorway || !CheckYButtonPress())
+@@ -3306,7 +3309,7 @@ void Player_CheckHandleCapeStuff() {  // 87ae8f
+ }
+ 
+ void LinkItem_CaneOfSomaria() {  // 87aec0
+-  static const uint8 kRodAnimDelays[] = { 3, 3, 5 };
++  static const uint8 kRodAnimDelays[] = { 3, 3, 5, 0 };
+   if (!(button_mask_b_y & 0x40)) {
+     if (player_on_somaria_platform || is_standing_in_doorway || !CheckYButtonPress())
+       return;
 diff --git a/zelda3.ini b/zelda3.ini
 index 4cdc4fac0f..d00883630e 100644
 --- a/zelda3.ini
